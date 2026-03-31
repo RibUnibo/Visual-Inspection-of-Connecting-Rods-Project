@@ -18,19 +18,49 @@ _, thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
 cv2.imshow("1. Binarizzata", thresh)
 cv2.waitKey(0)
 
+# --- INIZIO RIEMPIMENTO FORI CON GERARCHIE ---
+# Usiamo RETR_CCOMP per avere la gerarchia a due livelli
+contours, hierarchy = cv2.findContours(thresh, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
+
+# Creiamo una copia per non sporcare l'immagine originale
+thresh_filled = thresh.copy()
+
+if hierarchy is not None:
+    # Iteriamo su tutti i contorni trovati e le rispettive gerarchie
+    for i, cnt in enumerate(contours):
+        # hierarchy[0][i][3] è l'indice del "Genitore". 
+        # Se è diverso da -1, significa che questo contorno è racchiuso dentro un altro (è un foro)
+        if hierarchy[0][i][3] != -1: 
+            # Disegniamo il foro riempiendolo di bianco (thickness=-1)
+            cv2.drawContours(thresh_filled, [cnt], 0, 255, -1)
+
+cv2.imshow("1b. Fori Riempiti", thresh_filled)
+cv2.waitKey(0)
 
 # 3. Preparazione per il Watershed
 # Troviamo lo sfondo sicuro (dilatando l'immagine)
-sure_bg = cv2.dilate(thresh, np.ones((3,3), np.uint8), iterations=3)
+# sure_bg = cv2.dilate(thresh, np.ones((3,3), np.uint8), iterations=3)
+sure_bg = cv2.dilate(thresh_filled, np.ones((3,3), np.uint8), iterations=3)
 
 cv2.imshow("2. Sfondo Sicuro", sure_bg)
 cv2.waitKey(0)
 
 # Troviamo il primo piano sicuro
-dist_transform = cv2.distanceTransform(thresh, cv2.DIST_L2, 5)
-# SOGLIA ABBASSATA A 0.3: serve a evitare che la biella venga divisa in due
-# a causa della parte centrale più sottile rispetto agli anelli
-_, sure_fg = cv2.threshold(dist_transform, 0.3 * dist_transform.max(), 255, 0)
+# dist_transform = cv2.distanceTransform(thresh, cv2.DIST_L2, 5)
+dist_transform = cv2.distanceTransform(thresh_filled , cv2.DIST_L2, 5)
+cv2.imshow("2b. Distance Transform", dist_transform / dist_transform.max())  # Normalizziamo per visualizzare meglio
+cv2.waitKey(0)
+
+#  _, sure_fg = cv2.threshold(dist_transform, 0.3 * dist_transform.max(), 255, 0)
+_, sure_fg = cv2.threshold(dist_transform, 6, 255, 0)
+# for i in range(1, 5):
+#     _, sure_fg = cv2.threshold(dist_transform, i , 255, 0)
+#     cv2.imshow(f"3. Primo Piano Sicuro - Soglia {i}", sure_fg)
+#     cv2.waitKey(0)
+    
+kernel = np.ones((3,3), np.uint8)
+sure_fg = cv2.morphologyEx(sure_fg, cv2.MORPH_OPEN, kernel)    
+
 sure_fg = np.uint8(sure_fg)
 
 cv2.imshow("3. Primo Piano Sicuro", sure_fg)
@@ -56,7 +86,8 @@ for marker_val in np.unique(markers):
     mask[markers == marker_val] = 255
     
     # RETR_EXTERNAL ignora i buchi interni delle bielle, prendendo solo il contorno esterno
-    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    # contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
     
     if contours:
         c = max(contours, key=cv2.contourArea)
