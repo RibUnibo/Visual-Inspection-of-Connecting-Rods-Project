@@ -7,6 +7,20 @@ img = cv2.imread(r'ispezione-bielle-immagini\TESI51.BMP')
 if img is None:
     print("Errore: Immagine non trovata. Controlla il percorso.")
     exit()
+    
+# Otteniamo le dimensioni attuali
+height, width = img.shape[:2]
+
+# Decidiamo il fattore di scala (es. ingrandiamo del doppio: 2.0)
+scale_factor = 2.0 
+
+# Calcoliamo le nuove dimensioni
+new_width = int(width * scale_factor)
+new_height = int(height * scale_factor)
+
+# Ridimensioniamo l'immagine. Usiamo l'interpolazione CUBICA perché 
+# è la migliore quando si ingrandisce un'immagine (rende i bordi più morbidi).
+img = cv2.resize(img, (new_width, new_height), interpolation=cv2.INTER_CUBIC)
 
 output_img = img.copy()
 
@@ -58,8 +72,10 @@ _, sure_fg = cv2.threshold(dist_transform, 6, 255, 0)
 #     cv2.imshow(f"3. Primo Piano Sicuro - Soglia {i}", sure_fg)
 #     cv2.waitKey(0)
     
-kernel = np.ones((3,3), np.uint8)
+kernel = np.ones((17, 17), np.uint8)
 sure_fg = cv2.morphologyEx(sure_fg, cv2.MORPH_OPEN, kernel)    
+# sure_fg = cv2.dilate(sure_fg, kernel, iterations=1)  # Dilatazione per rendere più evidenti le aree di primo piano
+
 
 sure_fg = np.uint8(sure_fg)
 
@@ -77,11 +93,11 @@ markers[unknown == 255] = 0    # L'area di confine diventa 0
 # 5. Applicazione del Watershed
 markers = cv2.watershed(img, markers)
 
-# 6. Estrazione e Convex Hull
 for marker_val in np.unique(markers):
     if marker_val <= 1:
         continue
     
+    # Maschera della singola biella
     mask = np.zeros_like(gray, dtype=np.uint8)
     mask[markers == marker_val] = 255
     
@@ -91,11 +107,14 @@ for marker_val in np.unique(markers):
     
     if contours:
         c = max(contours, key=cv2.contourArea)
-        
+
         hull = cv2.convexHull(c)
         cv2.drawContours(output_img, [hull], 0, (0, 255, 0), 2)
         
         M = cv2.moments(hull)
+        # M è un dizionario che contiene i momenti spaziali e centrali del contorno.
+        # ovvero M["m00"] è l'area del contorno, M["m10"] e M["m01"] sono i momenti di primo ordine che ci permettono di calcolare il centroide.
+        # per momenti si intendono delle misure che descrivono la forma del contorno, come l'area, il centroide, l'orientamento, ecc.
         if M["m00"] != 0:
             cx = int(M["m10"] / M["m00"])
             cy = int(M["m01"] / M["m00"])
