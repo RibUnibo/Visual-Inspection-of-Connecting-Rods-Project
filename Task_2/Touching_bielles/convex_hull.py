@@ -3,7 +3,7 @@ import numpy as np
 
 # 1. Caricamento immagine
 # Assicurati che il percorso sia corretto rispetto a dove esegui lo script
-img = cv2.imread(r'ispezione-bielle-immagini\TESI51.BMP')  
+img = cv2.imread(r'ispezione-bielle-immagini\TESI50.BMP')  
 if img is None:
     print("Errore: Immagine non trovata. Controlla il percorso.")
     exit()
@@ -52,30 +52,32 @@ cv2.imshow("1b. Fori Riempiti", thresh_filled)
 cv2.waitKey(0)
 
 # 3. Preparazione per il Watershed
-# Troviamo lo sfondo sicuro (dilatando l'immagine)
-# sure_bg = cv2.dilate(thresh, np.ones((3,3), np.uint8), iterations=3)
 sure_bg = cv2.dilate(thresh_filled, np.ones((3,3), np.uint8), iterations=3)
 
 cv2.imshow("2. Sfondo Sicuro", sure_bg)
 cv2.waitKey(0)
 
 # Troviamo il primo piano sicuro
-# dist_transform = cv2.distanceTransform(thresh, cv2.DIST_L2, 5)
-dist_transform = cv2.distanceTransform(thresh_filled , cv2.DIST_L2, 5)
-cv2.imshow("2b. Distance Transform", dist_transform / dist_transform.max())  # Normalizziamo per visualizzare meglio
+dist_transform = cv2.distanceTransform(thresh_filled, cv2.DIST_L2, 5)
+
+# Normalizziamo per visualizzare meglio (opzionale, solo per debug)
+cv2.imshow("2b. Distance Transform", dist_transform / dist_transform.max())  
 cv2.waitKey(0)
 
-#  _, sure_fg = cv2.threshold(dist_transform, 0.3 * dist_transform.max(), 255, 0)
-_, sure_fg = cv2.threshold(dist_transform, 6, 255, 0)
-# for i in range(1, 5):
-#     _, sure_fg = cv2.threshold(dist_transform, i , 255, 0)
-#     cv2.imshow(f"3. Primo Piano Sicuro - Soglia {i}", sure_fg)
-#     cv2.waitKey(0)
-    
-kernel = np.ones((17, 17), np.uint8)
-sure_fg = cv2.morphologyEx(sure_fg, cv2.MORPH_OPEN, kernel)    
-# sure_fg = cv2.dilate(sure_fg, kernel, iterations=1)  # Dilatazione per rendere più evidenti le aree di primo piano
+# --- LA MAGIA AVVIENE QUI ---
+# Invece di un valore fisso (5), usiamo il 25% o 30% del valore massimo della distanza.
+# Questo "alza il livello dell'acqua" sommergendo le connessioni deboli (le selle) 
+# e separando le bielle che si toccano in "isole" distinte.
+soglia_percentuale = 0.26
+_, sure_fg = cv2.threshold(dist_transform, soglia_percentuale * dist_transform.max(), 255, 0)
 
+# Riduciamo drasticamente il kernel! 15x15 è troppo grande e distrugge le forme.
+# Usiamo un kernel 3x3 o 5x5 solo per pulire i bordini sfilacciati.
+kernel = np.ones((5, 5), np.uint8)
+
+# Usiamo una leggera EROSIONE invece dell'apertura. L'erosione è perfetta per 
+# "spezzare" i fili sottili che ancora tengono unite due bielle dopo la soglia.
+sure_fg = cv2.erode(sure_fg, kernel, iterations=1)
 
 sure_fg = np.uint8(sure_fg)
 
@@ -84,6 +86,7 @@ cv2.waitKey(0)
 
 # Troviamo l'area sconosciuta (i bordi di contatto)
 unknown = cv2.subtract(sure_bg, sure_fg)
+
 
 # 4. Creazione dei marker per il Watershed
 _, markers = cv2.connectedComponents(sure_fg)
@@ -102,8 +105,8 @@ for marker_val in np.unique(markers):
     mask[markers == marker_val] = 255
     
     # RETR_EXTERNAL ignora i buchi interni delle bielle, prendendo solo il contorno esterno
-    # contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    # contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
     
     if contours:
         c = max(contours, key=cv2.contourArea)
