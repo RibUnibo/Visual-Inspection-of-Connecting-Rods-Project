@@ -1,0 +1,88 @@
+import cv2
+import numpy as np
+import matplotlib.pyplot as plt
+
+# FILTER = 'Morphological'
+FILTER = 'Median_Bilateral'
+
+if FILTER == 'Morphological':
+    # Carica l'immagine in scala di grigi
+    img = cv2.imread('ispezione-bielle-immagini\\TESI92.BMP', cv2.IMREAD_GRAYSCALE)
+
+    if img is None:
+        print("Errore: Immagine non trovata.")
+        exit()
+
+    # --- Soluzione 2: Apertura Morfologica (su immagine invertita) ---
+    # 1. Inverti l'immagine (bianco -> nero, nero -> bianco)
+    # Adesso le bielle e i punti sono bianchi su sfondo nero.
+    img_inv = cv2.bitwise_not(img)
+
+    # 2. Crea un kernel (es. rettangolare, ellittico o a croce)
+    # Un kernel ellittico preserva meglio le forme rotonde.
+    # La dimensione (5, 5) determina la dimensione massima degli oggetti da rimuovere.
+    # kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    kernel = np.ones((3, 3), np.uint8)
+
+    # 3. Applica l'apertura morfologica (rimuove piccoli oggetti bianchi, ovvero i punti di polvere)
+    opened_inv = cv2.morphologyEx(img_inv, cv2.MORPH_OPEN, kernel)
+
+    # 4. Inverti di nuovo per ottenere il risultato finale
+    # (bielle nere su sfondo bianco, punti rimossi)
+    morph_final = cv2.bitwise_not(opened_inv)
+
+    # Visualizza i risultati intermedi e finali
+    plt.figure(figsize=(15, 8))
+
+    plt.subplot(231)
+    plt.title("Originale")
+    plt.imshow(img, cmap='gray')
+    plt.axis('off')
+
+    plt.subplot(232)
+    plt.title("Immagine Invertita")
+    plt.imshow(img_inv, cmap='gray')
+    plt.axis('off')
+
+    plt.subplot(233)
+    plt.title("Apertura Morfologica")
+    plt.imshow(opened_inv, cmap='gray')
+    plt.axis('off')
+
+    plt.subplot(235)
+    plt.title("Risultato Morfologia Final")
+    plt.imshow(morph_final, cmap='gray')
+    plt.axis('off')
+
+    plt.tight_layout()
+    plt.show()
+
+elif FILTER == 'Median_Bilateral':
+
+    # Carica l'immagine in scala di grigi
+    img = cv2.imread('ispezione-bielle-immagini\TESI92.BMP', cv2.IMREAD_GRAYSCALE)
+
+    if img is None:
+        print("Errore: Immagine non trovata.")
+        exit()
+
+    # --- Soluzione 1: Filtro Mediano ---
+    # La dimensione del kernel deve essere un numero dispari (es. 3, 5, 7, etc.)
+    # Un kernel 3x3 rimuove i punti più piccoli. Un 5x5 è più aggressivo.
+    median_filtered = cv2.medianBlur(img, 5)
+
+    # Visualizza i risultati
+    plt.figure(figsize=(10, 5))
+
+    plt.subplot(121)
+    plt.title("Originale")
+    plt.imshow(img, cmap='gray')
+    plt.axis('off')
+
+    plt.subplot(122)
+    plt.title("Filtro Mediano (k=5)")
+    plt.imshow(median_filtered, cmap='gray')
+    plt.axis('off')
+
+    plt.tight_layout()
+    plt.show()
