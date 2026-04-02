@@ -2,8 +2,8 @@ import cv2
 import numpy as np
 import matplotlib.pyplot as plt
 
-# FILTER = 'Morphological'
-FILTER = 'Median_Bilateral'
+FILTER = 'Morphological'
+# FILTER = 'Median_Bilateral'
 
 if FILTER == 'Morphological':
     # Carica l'immagine in scala di grigi
@@ -21,8 +21,8 @@ if FILTER == 'Morphological':
     # 2. Crea un kernel (es. rettangolare, ellittico o a croce)
     # Un kernel ellittico preserva meglio le forme rotonde.
     # La dimensione (5, 5) determina la dimensione massima degli oggetti da rimuovere.
-    # kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
-    kernel = np.ones((3, 3), np.uint8)
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    # kernel = np.ones((3, 3), np.uint8)
 
     # 3. Applica l'apertura morfologica (rimuove piccoli oggetti bianchi, ovvero i punti di polvere)
     opened_inv = cv2.morphologyEx(img_inv, cv2.MORPH_OPEN, kernel)
@@ -69,7 +69,7 @@ elif FILTER == 'Median_Bilateral':
     # --- Soluzione 1: Filtro Mediano ---
     # La dimensione del kernel deve essere un numero dispari (es. 3, 5, 7, etc.)
     # Un kernel 3x3 rimuove i punti più piccoli. Un 5x5 è più aggressivo.
-    median_filtered = cv2.medianBlur(img, 5)
+    median_filtered = cv2.medianBlur(img, 3)
 
     # Visualizza i risultati
     plt.figure(figsize=(10, 5))
