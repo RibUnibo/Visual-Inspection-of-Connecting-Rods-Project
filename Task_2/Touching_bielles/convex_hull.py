@@ -1,9 +1,10 @@
 import cv2
 import numpy as np
+from skimage.feature import peak_local_max
 
 # 1. Caricamento immagine
 # Assicurati che il percorso sia corretto rispetto a dove esegui lo script
-img = cv2.imread(r'ispezione-bielle-immagini\TESI50.BMP')  
+img = cv2.imread(r'ispezione-bielle-immagini\TESI51.BMP')  
 if img is None:
     print("Errore: Immagine non trovata. Controlla il percorso.")
     exit()
@@ -59,9 +60,11 @@ cv2.waitKey(0)
 
 # Troviamo il primo piano sicuro
 dist_transform = cv2.distanceTransform(thresh_filled, cv2.DIST_L2, 5)
+# Applica smoothing alla distance transform per uniformare i picchi
+dist_transform_smooth = cv2.bilateralFilter(dist_transform, d=9, sigmaColor=75, sigmaSpace=75)
 
 # Normalizziamo per visualizzare meglio (opzionale, solo per debug)
-cv2.imshow("2b. Distance Transform", dist_transform / dist_transform.max())  
+cv2.imshow("2b. Distance Transform", dist_transform_smooth / dist_transform_smooth.max())  
 cv2.waitKey(0)
 
 # --- LA MAGIA AVVIENE QUI ---
@@ -80,6 +83,9 @@ kernel = np.ones((5, 5), np.uint8)
 sure_fg = cv2.erode(sure_fg, kernel, iterations=1)
 
 sure_fg = np.uint8(sure_fg)
+
+kernel_el = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7,7))
+sure_fg = cv2.morphologyEx(sure_fg, cv2.MORPH_OPEN, kernel_el)
 
 cv2.imshow("3. Primo Piano Sicuro", sure_fg)
 cv2.waitKey(0)
@@ -101,11 +107,18 @@ for marker_val in np.unique(markers):
         continue
     
     # Maschera della singola biella
-    mask = np.zeros_like(gray, dtype=np.uint8)
-    mask[markers == marker_val] = 255
+    mask_solid = np.zeros_like(gray, dtype=np.uint8)
+    mask_solid[markers == marker_val] = 255
+    
+    # --- NOVITÀ: SVUOTIAMO I FORI ---
+    # Usiamo cv2.bitwise_and tra la maschera solida e il 'thresh' originale (quello con i buchi).
+    # Poiché nel thresh originale la biella è bianca (255) e i buchi sono neri (0),
+    # l'operazione AND manterrà bianco solo dove c'è metallo, svuotando i fori.
+    mask_with_holes = cv2.bitwise_and(mask_solid, thresh)
+    # --------------------------------
     
     # RETR_EXTERNAL ignora i buchi interni delle bielle, prendendo solo il contorno esterno
-    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    contours, _ = cv2.findContours(mask_with_holes, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     # contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
     
     if contours:
