@@ -3,6 +3,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 import os
 
+FILL = False
+
 def watershed():
     """Esegue la segmentazione Watershed su un'immagine di bielle, con visualizzazione passo-passo.
     L'immagine viene caricata, binarizzata, e poi vengono trovati lo sfondo sicuro, il primo piano sicuro, e la zona incognita.
@@ -35,15 +37,18 @@ def watershed():
     
     # imgClean = imgThresh.copy()  # Se non vuoi fare la pulizia, usa direttamente l'immagine binarizzata
     
-    # --- NUOVA AGGIUNTA: RIEMPIMENTO DEI FORI ---
-    # Trovo solo i contorni ESTERNI (ignorando i buchi interni)
-    contours, _ = cv2.findContours(imgClean, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    
-    # Creo un'immagine completamente nera delle stesse dimensioni
-    imgFilled = np.zeros_like(imgClean)
-    
-    # Disegno i contorni trovati riempiendoli di bianco (-1 o cv2.FILLED)
-    cv2.drawContours(imgFilled, contours, -1, 255, thickness=cv2.FILLED)
+    if FILL:    
+        # --- NUOVA AGGIUNTA: RIEMPIMENTO DEI FORI ---
+        # Trovo solo i contorni ESTERNI (ignorando i buchi interni)
+        contours, _ = cv2.findContours(imgClean, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        
+        # Creo un'immagine completamente nera delle stesse dimensioni
+        imgFilled = np.zeros_like(imgClean)
+        
+        # Disegno i contorni trovati riempiendoli di bianco (-1 o cv2.FILLED)
+        cv2.drawContours(imgFilled, contours, -1, 255, thickness=cv2.FILLED)
+    elif not FILL:
+        imgFilled = imgClean.copy()  # Se non vuoi riempire i fori, usa direttamente l'immagine pulita
     # ---------------------------------------------
     
     plt.subplot(233)
