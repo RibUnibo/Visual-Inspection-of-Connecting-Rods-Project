@@ -3,7 +3,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 import os
 
-FILL = True
+FILL = False
 
 def watershed():
     """Esegue la segmentazione Watershed su un'immagine di bielle, con visualizzazione passo-passo.
