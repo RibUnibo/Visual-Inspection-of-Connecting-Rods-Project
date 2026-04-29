@@ -8,7 +8,7 @@ FILL = True
 def watershed():
     img = cv2.imread(r'ispezione-bielle-immagini\TESI51.BMP')
     
-    img = cv2.resize(img, (0, 0), fx=3, fy=3)  
+    img = cv2.resize(img, (0, 0), fx=4, fy=4)  
     
     img_RGB = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
     img_gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
@@ -38,30 +38,39 @@ def watershed():
     plt.imshow(opening, cmap='gray')
     
     # Ora riempiamo i buchi interni delle bielele per migliorare la segmentazione
+    plt.subplot(235)
     if FILL:
         contours, _ = cv2.findContours(opening, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         for cnt in contours:
             cv2.drawContours(opening, [cnt], 0, 255, -1)  # Riempie i contorni
     # e mostriamo l'immagine con i buchi riempiti
-    plt.subplot(235)
     plt.title("Buchi Riempiti" if FILL else "Buchi Non Riempiti")
     plt.imshow(opening, cmap='gray')
     
-
-    # plt.subplot(236)
-    sure_bg = cv2.dilate(opening, kernel, iterations=3)
-    # plt.imshow(sure_bg, cmap='gray')
     
-    # plt.subplot(236)
-    dist_transform = cv2.distanceTransform(opening, cv2.DIST_L2, 5)
-    # plt.imshow(dist_transform, cmap='gray')
+    plt.subplot(236)
+    kernel_erode = np.ones((7,7), np.uint8)
+    erosion = cv2.erode(opening, kernel_erode, iterations=1)
+    plt.imshow(erosion, cmap='gray')
     
-    # plt.subplot(236)
-    _, sure_fg = cv2.threshold(dist_transform, 0.15 * dist_transform.max(), 255, 0)
+    # ---------------------------------------
+    
+    # Trovo lo SFONDO SICURO
+    sure_bg = cv2.dilate(erosion, kernel, iterations=3)
+    
+    plt.figure("Distance Transform", figsize=(10, 5))
+    plt.subplot(234)
+    plt.title("Distance Transform")
+    distTrans = cv2.distanceTransform(erosion, cv2.DIST_L2, 5)
+    plt.imshow(distTrans, cmap='jet')
+    
+    plt.subplot(235)
+    plt.title("Primo Piano (Semi)")
+    # Trovo il PRIMO PIANO SICURO. Alziamo leggermente la soglia al 50% 
+    # per separare meglio i pezzi sovrapposti se ce ne sono.
+    _, sure_fg = cv2.threshold(distTrans, 0.19 * distTrans.max(), 255, 0)
     sure_fg = np.uint8(sure_fg)
-    # plt.imshow(sure_fg, cmap='gray')
-    
-    # ----------------------------------------------
+    plt.imshow(sure_fg, cmap='gray')
     
     # Trovo la ZONA INCOGNITA (i bordi)
     unknown = cv2.subtract(sure_bg, sure_fg)
@@ -88,10 +97,6 @@ def watershed():
     # I bordi trovati dal Watershed vengono segnati con -1. Li coloro di rosso.
     img_RGB[markers == -1] = [255, 0, 0]
     plt.imshow(img_RGB)
-    
-    
-    
-    
     
     plt.show()
 

@@ -39,5 +39,5 @@ def convert_ipynb_to_py(ipynb_path, py_path=None):
         print(f"❌ Errore durante la conversione: {e}")
 
 if __name__ == "__main__":
-    convert_ipynb_to_py("C:\\Users\\matte\\Desktop\\IPCV-Project\\Visual-Inspection-of-Connecting-Rods-Project\\Task_2\\Task2.ipynb")
+    convert_ipynb_to_py(r"C:\Users\matte\Desktop\IPCV-Project\Visual-Inspection-of-Connecting-Rods-Project\Task_2\Task2.ipynb")
         
