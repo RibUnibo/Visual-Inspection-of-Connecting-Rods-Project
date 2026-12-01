@@ -8,6 +8,7 @@ The files are kept as they were, so they show how the solution evolved. Comments
 
 | Path | What it is |
 |---|---|
+| `Visual_Inspection_Connecting_Rods_v1_surgical_cut.ipynb` | First complete version (July): iterated median filter, watershed with a 0.35 seed fraction and a recursive "surgical cut" along convexity defects for pieces the watershed could not split. Replaced by the final notebook, where the watershed alone separates every rod |
 | `Task_1/Task1.ipynb` | First notebook for Task 1 (separated rods) |
 | `Task_1/Report_Bielle_Labelled.xlsx` | Report produced by that notebook |
 | `Task_2/Task2.ipynb` | First notebook for Task 2, later merged into the final notebook |
